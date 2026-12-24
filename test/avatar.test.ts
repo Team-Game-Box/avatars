@@ -7,7 +7,7 @@ import { GET as styles, HEAD as stylesHead } from "../api/styles.js";
 const get = (path: string, headers?: HeadersInit) => avatar(new Request(`http://localhost${path}`, { headers }));
 const svg = (path: string) => get(path).text();
 
-/** Pictures from the first implementation: avatars that people already have must not change. */
+/** Pictures from the first implementation, which had only circles: they must not change. */
 const fixtures = JSON.parse(await readFile(new URL("./fixtures.json", import.meta.url), "utf8")) as {
   path: string;
   etag: string;
@@ -39,6 +39,26 @@ test("size is clamped, and a bad one means the default", async () => {
   const sizes = { "": 128, "?size=big": 128, "?size=64.5": 128, "?size=-5": 128, "?size=1": 16, "?size=9999": 512 };
   for (const [query, size] of Object.entries(sizes)) {
     assert.ok((await svg(`/animals/Croco.svg${query}`)).includes(` width="${size}" height="${size}">`), query);
+  }
+});
+
+test("the shape changes only the background", async () => {
+  const shapes = ["square", "rounded", "squircle", "circle"];
+  const pictures = await Promise.all(shapes.map((shape) => svg(`/animals/Croco.svg?shape=${shape}`)));
+  const etags = shapes.map((shape) => get(`/animals/Croco.svg?shape=${shape}`).headers.get("ETag"));
+  assert.strictEqual(new Set(pictures).size, shapes.length);
+  assert.strictEqual(new Set(etags).size, shapes.length);
+
+  const withoutBackground = pictures.map((picture) => picture.replace(/(<svg[^>]*>)<[^>]*>/, "$1"));
+  assert.strictEqual(new Set(withoutBackground).size, 1);
+  for (const picture of pictures) assert.doesNotMatch(picture, / id=/);
+});
+
+test("no shape or an unknown one means a square", async () => {
+  const square = await svg("/animals/Croco.svg?shape=square");
+  assert.match(square, /<rect width="64" height="64" fill="#[0-9a-f]{6}"\/>/);
+  for (const query of ["", "?shape=", "?shape=star", "?shape=__proto__"]) {
+    assert.strictEqual(await svg(`/animals/Croco.svg${query}`), square, query);
   }
 });
 
@@ -78,7 +98,10 @@ test("errors are JSON and are not cached", async () => {
 });
 
 test("the list of styles", async () => {
-  assert.deepStrictEqual(await styles().json(), { styles: ["animals"] });
+  assert.deepStrictEqual(await styles().json(), {
+    styles: ["animals"],
+    shapes: ["square", "rounded", "squircle", "circle"],
+  });
 });
 
 test("HEAD answers like GET", () => {

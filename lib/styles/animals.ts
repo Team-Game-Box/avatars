@@ -1,12 +1,12 @@
 /**
- * The `animals` style: an animal's face on a coloured circle.
+ * The `animals` style: an animal's face on a coloured background.
  *
  * The seed picks the animal, its fur, the background and the expression, in this order.
  * The order and the lists are part of the result: changing them changes everyone's avatar.
  * Coordinates are in a 64×64 field. The SVG has no ids or gradients, so many avatars can share a page.
  */
 import type { Seed } from "../seed.js";
-import type { Style } from "./index.js";
+import type { Drawing, Style } from "./index.js";
 
 /** Outlines and eyes. */
 const INK = "#1a0b3d";
@@ -101,7 +101,7 @@ interface Spots {
 
 const EXPRESSIONS: ((spots: Spots) => string)[] = [smile, surprised, sly, tongue, sleepy, laugh, wink];
 
-function draw(seed: Seed, size: number): string {
+function draw(seed: Seed): Drawing {
   const { furs, avoidBackgrounds, face, head } = seed.choose(ANIMALS);
   const fur = seed.choose(furs);
   const background = seed.choose(BACKGROUNDS.filter((_, index) => !avoidBackgrounds.includes(index)));
@@ -115,14 +115,10 @@ function draw(seed: Seed, size: number): string {
     eyeInk: face.eyeInk,
     beak: face.beak,
   };
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}">` +
-    `<circle cx="32" cy="32" r="32" fill="${background}"/>` +
-    `${head(fur)}${face.cheeks ? cheeks(face) : ""}${expression(spots)}</svg>`
-  );
+  return { background, content: head(fur) + (face.cheeks ? cheeks(face) : "") + expression(spots) };
 }
 
-export const animals: Style = { version: 1, draw };
+export const animals: Style = { version: 2, draw };
 
 // Helpers
 

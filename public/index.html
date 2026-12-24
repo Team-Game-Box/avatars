@@ -148,6 +148,22 @@
         cursor: pointer;
         box-shadow: 0 3px 0 #b01c5a;
       }
+      /* All labels share one cell, so the button is always as wide as the longest of them */
+      .copy {
+        display: inline-grid;
+        place-content: center;
+        white-space: nowrap;
+        justify-items: center;
+        span {
+          grid-area: 1 / 1;
+          visibility: hidden;
+        }
+        &:not([data-state]) span:nth-child(1),
+        &[data-state="copied"] span:nth-child(2),
+        &[data-state="failed"] span:nth-child(3) {
+          visibility: visible;
+        }
+      }
       button:active {
         transform: translateY(2px);
         box-shadow: 0 1px 0 #b01c5a;
@@ -219,7 +235,12 @@
               ><select id="style"></select
             ></label>
           </div>
-          <div class="url"><code id="url"></code><button type="button" id="copy" data-t="copy"></button></div>
+          <div class="url">
+            <code id="url"></code
+            ><button type="button" class="copy" id="copy">
+              <span data-t="copy"></span><span data-t="copied"></span><span data-t="copyFailed"></span>
+            </button>
+          </div>
         </div>
       </section>
       <section>
@@ -346,14 +367,15 @@
         showAvatar();
         showExamples();
       });
-      $("copy").addEventListener("click", async () => {
+      $("copy").addEventListener("click", async (event) => {
+        const button = event.currentTarget;
         try {
           await navigator.clipboard.writeText($("url").textContent);
-          $("copy").textContent = t.copied;
+          button.dataset.state = "copied";
         } catch {
-          $("copy").textContent = t.copyFailed;
+          button.dataset.state = "failed";
         }
-        setTimeout(() => ($("copy").textContent = t.copy), 1500);
+        setTimeout(() => delete button.dataset.state, 1500);
       });
 
       fetch("/v1/avatars")

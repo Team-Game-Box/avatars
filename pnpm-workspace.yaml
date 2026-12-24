@@ -1,0 +1,6 @@
+# pnpm 9 refuses this file without `packages`
+packages:
+  - "."
+# esbuild comes as a ready binary, its install script is not needed
+allowBuilds:
+  esbuild: false

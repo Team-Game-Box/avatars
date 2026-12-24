@@ -1,0 +1,8 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/v1/avatars", "destination": "/api/styles" },
+    { "source": "/v1/avatars/:style/:file", "destination": "/api/avatar?style=:style&file=:file" },
+    { "source": "/:style/:file", "destination": "/api/avatar?style=:style&file=:file" }
+  ]
+}

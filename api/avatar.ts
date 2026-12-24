@@ -8,3 +8,6 @@ export const GET = (request: Request): Response => {
     return render(style, name, parseSize(url.searchParams.get("size")));
   });
 };
+
+// Vercel answers 405 to a method that is not exported; it drops the body of a HEAD answer by itself
+export const HEAD = GET;

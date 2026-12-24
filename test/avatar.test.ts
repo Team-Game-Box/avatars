@@ -1,8 +1,8 @@
 import assert from "node:assert";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { GET as avatar } from "../api/avatar.js";
-import { GET as styles } from "../api/styles.js";
+import { GET as avatar, HEAD as avatarHead } from "../api/avatar.js";
+import { GET as styles, HEAD as stylesHead } from "../api/styles.js";
 
 const get = (path: string, headers?: HeadersInit) => avatar(new Request(`http://localhost${path}`, { headers }));
 const svg = (path: string) => get(path).text();
@@ -79,4 +79,11 @@ test("errors are JSON and are not cached", async () => {
 
 test("the list of styles", async () => {
   assert.deepStrictEqual(await styles().json(), { styles: ["animals"] });
+});
+
+test("HEAD answers like GET", () => {
+  const head = avatarHead(new Request("http://localhost/animals/Croco.svg", { method: "HEAD" }));
+  assert.strictEqual(head.status, 200);
+  assert.deepStrictEqual([...head.headers], [...get("/animals/Croco.svg").headers]);
+  assert.strictEqual(stylesHead().status, 200);
 });

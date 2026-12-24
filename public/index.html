@@ -70,14 +70,54 @@
       .big {
         width: 160px;
         height: 160px;
-        border-radius: 50%;
-        overflow: hidden;
-        background: var(--panel-2);
-      }
-      .big img {
-        width: 100%;
-        height: 100%;
         display: block;
+      }
+      fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+      }
+      legend {
+        padding: 0;
+        margin-bottom: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-2);
+      }
+      .shapes {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .shapes label {
+        position: relative;
+        justify-items: center;
+        padding: 10px 2px;
+        border-radius: 14px;
+        font-size: 12px;
+        cursor: pointer;
+        background: rgb(0 0 0 / 25%);
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .shapes label:has(:checked) {
+        color: var(--text);
+        box-shadow: inset 0 0 0 2px var(--pink);
+      }
+      .shapes label:has(:focus-visible) {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+      }
+      .shapes input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+        min-height: 0;
+      }
+      .shapes img {
+        width: 48px;
+        height: 48px;
       }
       .fields {
         display: grid;
@@ -184,7 +224,6 @@
       .grid img {
         width: 80px;
         height: 80px;
-        border-radius: 50%;
         transition: transform 0.2s;
       }
       .grid a:hover {
@@ -215,6 +254,11 @@
           grid-template-columns: minmax(0, 1fr);
         }
       }
+      @media (max-width: 380px) {
+        .shapes {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
     </style>
   </head>
   <body>
@@ -224,7 +268,7 @@
         <p class="lead" data-t="lead"></p>
       </header>
       <section class="tool">
-        <div class="big"><img id="big" alt="" /></div>
+        <img class="big" id="big" alt="" width="160" height="160" />
         <div class="fields">
           <div class="row">
             <label
@@ -235,9 +279,19 @@
               ><select id="style"></select
             ></label>
           </div>
+          <fieldset>
+            <legend data-t="shape"></legend>
+            <div class="shapes" id="shapes"></div>
+          </fieldset>
           <div class="url">
             <code id="url"></code
-            ><button type="button" class="copy" id="copy">
+            ><button type="button" class="copy" data-copy="url">
+              <span data-t="copy"></span><span data-t="copied"></span><span data-t="copyFailed"></span>
+            </button>
+          </div>
+          <div class="url">
+            <code id="html"></code
+            ><button type="button" class="copy" data-copy="html">
               <span data-t="copy"></span><span data-t="copied"></span><span data-t="copyFailed"></span>
             </button>
           </div>
@@ -249,7 +303,7 @@
       </section>
       <footer>
         <span data-t="partOf"></span> <a href="https://tgb.kovalev.app">TGB</a>. API:
-        <code>GET /{style}/{name}.svg?size=128</code>
+        <code>GET /{style}/{name}.svg?size=128&amp;shape=square</code>
       </footer>
     </main>
     <script>
@@ -259,6 +313,8 @@
           lead: "Type a nickname — get a picture. The same name always gives the same picture: SVG, no sign-up, no storage.",
           nick: "Nickname",
           style: "Style",
+          shape: "Shape",
+          shapes: { square: "Square", rounded: "Rounded", squircle: "Squircle", circle: "Circle" },
           copy: "Copy",
           copied: "Copied",
           copyFailed: "Copy failed",
@@ -296,6 +352,8 @@
           lead: "Пишешь никнейм — получаешь картинку. Одно имя всегда даёт одну и ту же картинку: SVG, без регистрации и хранения.",
           nick: "Никнейм",
           style: "Стиль",
+          shape: "Форма",
+          shapes: { square: "Квадрат", rounded: "Углы", squircle: "Сквиркл", circle: "Круг" },
           copy: "Скопировать",
           copied: "Скопировано",
           copyFailed: "Не получилось",
@@ -336,23 +394,40 @@
       document.documentElement.lang = lang;
       for (const el of document.querySelectorAll("[data-t]")) el.textContent = t[el.dataset.t];
 
-      // toWellFormed: the length limit may cut an emoji in half, and encodeURIComponent throws on the rest of it
-      const path = (name, size) =>
-        `/${$("style").value}/${encodeURIComponent(name.trim().toWellFormed() || "?")}.svg${size ? `?size=${size}` : ""}`;
+      const DEFAULT_SHAPE = "square";
+      const currentShape = () => document.querySelector("#shapes input:checked").value;
+
+      function path(name, { size, shape = currentShape() } = {}) {
+        const query = new URLSearchParams();
+        if (size) query.set("size", size);
+        if (shape !== DEFAULT_SHAPE) query.set("shape", shape);
+        // toWellFormed: the length limit may cut an emoji in half, and encodeURIComponent throws on the rest of it
+        const file = encodeURIComponent(name.trim().toWellFormed() || "?");
+        return `/${$("style").value}/${file}.svg${query.size ? `?${query}` : ""}`;
+      }
 
       function showAvatar() {
         const name = $("name").value;
-        $("big").src = path(name, 320);
+        $("big").src = path(name, { size: 320 });
+        for (const label of $("shapes").children) {
+          label.querySelector("img").src = path(name, { size: 96, shape: label.querySelector("input").value });
+        }
         $("url").textContent = location.origin + path(name);
+        $("html").textContent = `<img src="${location.origin}${path(name)}" width="64" height="64" alt="">`;
       }
 
       function showExamples() {
         $("grid").innerHTML = t.names
           .map(
             (name) =>
-              `<a href="${path(name)}" data-name="${name}"><img src="${path(name, 160)}" alt="" loading="lazy">${name}</a>`,
+              `<a href="${path(name)}" data-name="${name}"><img src="${path(name, { size: 160 })}" alt="" loading="lazy">${name}</a>`,
           )
           .join("");
+      }
+
+      function showAll() {
+        showAvatar();
+        showExamples();
       }
 
       $("grid").addEventListener("click", (event) => {
@@ -363,27 +438,32 @@
         showAvatar();
       });
       $("name").addEventListener("input", showAvatar);
-      $("style").addEventListener("change", () => {
-        showAvatar();
-        showExamples();
-      });
-      $("copy").addEventListener("click", async (event) => {
-        const button = event.currentTarget;
-        try {
-          await navigator.clipboard.writeText($("url").textContent);
-          button.dataset.state = "copied";
-        } catch {
-          button.dataset.state = "failed";
-        }
-        setTimeout(() => delete button.dataset.state, 1500);
-      });
+      $("style").addEventListener("change", showAll);
+      $("shapes").addEventListener("change", showAll);
+
+      for (const button of document.querySelectorAll("[data-copy]")) {
+        button.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText($(button.dataset.copy).textContent);
+            button.dataset.state = "copied";
+          } catch {
+            button.dataset.state = "failed";
+          }
+          setTimeout(() => delete button.dataset.state, 1500);
+        });
+      }
 
       fetch("/v1/avatars")
         .then((response) => response.json())
-        .then(({ styles }) => {
+        .then(({ styles, shapes }) => {
           $("style").replaceChildren(...styles.map((style) => new Option(style)));
-          showAvatar();
-          showExamples();
+          $("shapes").innerHTML = shapes
+            .map(
+              (shape) =>
+                `<label><input type="radio" name="shape" value="${shape}" ${shape === DEFAULT_SHAPE ? "checked" : ""}><img alt="">${t.shapes[shape] ?? shape}</label>`,
+            )
+            .join("");
+          showAll();
         });
     </script>
   </body>

@@ -1,11 +1,13 @@
 import { parseSize, render } from "../lib/avatar.js";
 import { parseTarget, svgResponse } from "../lib/http.js";
+import { parseShape } from "../lib/shapes.js";
 
 export const GET = (request: Request): Response => {
   const url = new URL(request.url);
+  const query = url.searchParams;
   return svgResponse(request, () => {
     const { style, name } = parseTarget(url);
-    return render(style, name, parseSize(url.searchParams.get("size")));
+    return render(style, name, parseSize(query.get("size")), parseShape(query.get("shape")));
   });
 };
 

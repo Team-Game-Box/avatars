@@ -2,6 +2,7 @@ import assert from "node:assert";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { GET as avatar, HEAD as avatarHead } from "../api/avatar.js";
+import { betaStyles } from "../lib/styles/index.js";
 import { GET as styles, HEAD as stylesHead } from "../api/styles.js";
 
 const get = (path: string, headers?: HeadersInit) => avatar(new Request(`http://localhost${path}`, { headers }));
@@ -100,8 +101,20 @@ test("errors are JSON and are not cached", async () => {
 test("the list of styles", async () => {
   assert.deepStrictEqual(await styles().json(), {
     styles: ["animals"],
+    beta: ["animals"],
     shapes: ["square", "rounded", "squircle", "circle"],
   });
+});
+
+test("only a style with the beta flag is listed as beta", () => {
+  const draw = () => ({ background: "#000000", content: "" });
+  const styles = new Map([
+    ["new", { version: 1, beta: true, draw }],
+    ["old", { version: 1, draw }],
+    ["off", { version: 1, beta: false, draw }],
+  ]);
+  assert.deepStrictEqual(betaStyles(styles), ["new"]);
+  assert.deepStrictEqual(betaStyles(new Map()), []);
 });
 
 test("HEAD answers like GET", () => {

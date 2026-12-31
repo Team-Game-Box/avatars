@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>TGB Avatars</title>
-    <meta name="description" content="Avatars from a nickname: one name, always the same picture. SVG, no sign-up." />
+    <meta name="description" content="Avatars from a nickname: one name, the same picture. SVG, no sign-up." />
     <link rel="icon" href="/animals/Croco.svg?size=64" />
     <style>
       :root {
@@ -86,6 +86,7 @@
         color: var(--text-2);
       }
       .shapes {
+        min-height: 90px;
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 8px;
@@ -232,6 +233,22 @@
       .grid a:hover img {
         transform: scale(1.08) rotate(-4deg);
       }
+      .beta {
+        margin: 0 0 20px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: #3a2a05;
+        box-shadow: inset 0 0 0 2px #ffd23f;
+        color: #fff4cf;
+        font-size: 15px;
+      }
+      .beta p {
+        margin: 0;
+      }
+      /* Until the list of styles arrives, the notice holds its place so that nothing jumps */
+      .beta[data-pending] {
+        visibility: hidden;
+      }
       footer {
         color: var(--text-3);
         font-size: 14px;
@@ -299,6 +316,9 @@
       </section>
       <section>
         <h2 data-t="examples"></h2>
+        <aside class="beta" id="beta" role="note" data-pending>
+          <p id="betaText"></p>
+        </aside>
         <div class="grid" id="grid"></div>
       </section>
       <footer>
@@ -310,7 +330,7 @@
       const TEXTS = {
         en: {
           title: "Avatars",
-          lead: "Type a nickname — get a picture. The same name always gives the same picture: SVG, no sign-up, no storage.",
+          lead: "Type a nickname — get a picture. The same name gives the same picture: SVG, no sign-up, no storage.",
           nick: "Nickname",
           style: "Style",
           shape: "Shape",
@@ -319,6 +339,7 @@
           copied: "Copied",
           copyFailed: "Copy failed",
           examples: "Examples",
+          beta: "Beta. The {style} style may change at any time, so don't rely on stable images: the same URL may return a different picture tomorrow.",
           partOf: "Part of",
           names: [
             "Dima",
@@ -349,7 +370,7 @@
         },
         ru: {
           title: "Аватарки",
-          lead: "Пишешь никнейм — получаешь картинку. Одно имя всегда даёт одну и ту же картинку: SVG, без регистрации и хранения.",
+          lead: "Пишешь никнейм — получаешь картинку. Одно имя даёт одну и ту же картинку: SVG, без регистрации и хранения.",
           nick: "Никнейм",
           style: "Стиль",
           shape: "Форма",
@@ -358,6 +379,7 @@
           copied: "Скопировано",
           copyFailed: "Не получилось",
           examples: "Примеры",
+          beta: "Бета-версия. Генерация стиля {style} может измениться в любой момент, поэтому не рассчитывайте на стабильные картинки: один и тот же адрес завтра может дать другое изображение.",
           partOf: "Часть",
           names: [
             "Дима",
@@ -425,7 +447,23 @@
           .join("");
       }
 
+      // Before the lists arrive, the page already has its final size: placeholders instead of pictures
+      function showPlaceholders() {
+        $("grid").innerHTML = t.names.map((name) => `<a href="#"><img alt="">${name}</a>`).join("");
+        $("betaText").textContent = t.beta.replace("{style}", "animals");
+      }
+      showPlaceholders();
+
+      let betaStyles = [];
+      function showBeta() {
+        const style = $("style").value;
+        $("betaText").textContent = t.beta.replace("{style}", style);
+        $("beta").hidden = !betaStyles.includes(style);
+        $("beta").removeAttribute("data-pending");
+      }
+
       function showAll() {
+        showBeta();
         showAvatar();
         showExamples();
       }
@@ -455,7 +493,8 @@
 
       fetch("/v1/avatars")
         .then((response) => response.json())
-        .then(({ styles, shapes }) => {
+        .then(({ styles, shapes, beta = [] }) => {
+          betaStyles = beta;
           $("style").replaceChildren(...styles.map((style) => new Option(style)));
           $("shapes").innerHTML = shapes
             .map(

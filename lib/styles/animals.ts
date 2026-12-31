@@ -118,7 +118,7 @@ function draw(seed: Seed): Drawing {
   return { background, content: head(fur) + (face.cheeks ? cheeks(face) : "") + expression(spots) };
 }
 
-export const animals: Style = { version: 2, draw };
+export const animals: Style = { version: 2, beta: true, draw };
 
 // Helpers
 

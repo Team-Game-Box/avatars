@@ -2,6 +2,8 @@
 
 SVG avatars from a nickname. The same name always gives the same picture, so there is nothing to store: put the URL in an `<img>`. No sign-up and no API key. The project runs as Vercel functions and is a part of [TGB](https://tgb.kovalev.app) (Team Game Box).
 
+**Beta:** the `animals` style may change at any time, so do not rely on stable images: the same URL may return a different picture tomorrow.
+
 Try it in the [playground](https://avatars.kovalev.app).
 
 ## Examples
@@ -19,11 +21,11 @@ const avatar = (name, shape = "square") =>
 
 ## API
 
-| Address                                                    | Answer                                                    |
-| ---------------------------------------------------------- | --------------------------------------------------------- |
-| `GET /{style}/{name}.svg?size=128&shape=square`            | the picture, `image/svg+xml`                              |
-| `GET /v1/avatars/{style}/{name}.svg?size=128&shape=square` | the same, compatible with the TGB API                     |
-| `GET /v1/avatars`                                          | the lists: `{"styles":["animals"],"shapes":["square",…]}` |
+| Address                                                    | Answer                                                                       |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `GET /{style}/{name}.svg?size=128&shape=square`            | the picture, `image/svg+xml`                                                 |
+| `GET /v1/avatars/{style}/{name}.svg?size=128&shape=square` | the same, compatible with the TGB API                                        |
+| `GET /v1/avatars`                                          | the lists: `{"styles":["animals"],"beta":["animals"],"shapes":["square",…]}` |
 
 - `style`: `animals` draws one of nine animals with one of seven expressions on a coloured background.
 - `name`: 1 to 100 characters, URL-encoded. Case and surrounding spaces do not matter. `.svg` at the end is optional.
